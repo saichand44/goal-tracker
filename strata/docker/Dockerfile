@@ -23,5 +23,9 @@ COPY --from=builder /app/server ./server
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/package.json ./package.json
 
+# Run as the unprivileged built-in `node` user (uid 1000) rather than root.
+# It matches the host owner of the bind-mounted data/, so goals.json isn't root-owned.
+USER node
+
 EXPOSE 8000
 CMD ["npm", "run", "start"]

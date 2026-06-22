@@ -1,54 +1,79 @@
-# Strata — Personal Goal Tracker
+# Strata
 
-A locally-hostable goal tracker with a yearly → monthly → weekly cascade. Goals
-persist to a real JSON file (`data/goals.json`) on disk, so your progress is
-remembered across restarts — close the app and reopen it and you land exactly
-where you left off.
+Local-first goal tracker. Goals form a fixed five-level cascade — category →
+yearly goal → track (book/project) → weekly chunk → sub-task — where only
+sub-tasks are checkable and every progress value and count above them is derived.
+Tracks are decoupled from the calendar: a chunk carries an ISO-week schedule, and
+the Week and Month views are projections over those schedules, so interleaving or
+revisiting a track never breaks its rollup. Three navigations (tabs, outline tree,
+Miller columns) render one state tree.
 
-Stack: Vite + React + TypeScript frontend, a small Express server for file-backed
-persistence. Everything runs in Docker — the only thing the host needs is Docker.
+State is a single JSON document persisted server-side. No database, no accounts,
+no traffic beyond the local origin.
 
-## Run (Docker — recommended)
+## Stack
 
-From this `strata/` directory:
+- **Front end** — React 18 + TypeScript, built with Vite. Framework-agnostic
+  logic (rollups, ISO-week math, activity, persistence client, tree ops) is
+  isolated under `src/lib`; views and primitives under `src/components`.
+- **Back end** — Express. Serves the built SPA and a three-route JSON API.
+  Writes are atomic (temp file + rename) behind a serialized queue, so concurrent
+  saves can't interleave or truncate the file.
+- **Packaging** — multi-stage Docker image; runs as non-root, binds loopback only.
+
+## Run
 
 ```bash
 docker compose -f docker/docker-compose.yml up --build
 ```
 
-Then open http://localhost:8000.
+Serves `http://localhost:8000`. Rebuild after source changes; `down` to stop.
 
-- The goal data lives in `data/goals.json` on the host (bind-mounted into the
-  container). It survives `docker compose down`, container removal, and rebuilds.
-- On first run the file is seeded from the sample dataset automatically.
-- After changing source code, re-run with `--build`.
+## Persistence
 
-Stop with `docker compose -f docker/docker-compose.yml down`.
+One document at `data/goals.json`, bind-mounted to the host:
 
-## How persistence works
+```jsonc
+{ "year", "categories": [...], "activity": [...] }
+```
 
-- The browser loads goals from `GET /api/goals` and saves on every change with a
-  debounced `PUT /api/goals`.
-- The server writes `data/goals.json` atomically (temp file + rename) behind a
-  single-writer queue, so the file is never corrupted by overlapping saves.
-- "Reset to sample data" (in the Tweaks panel, via the gear icon) re-seeds the file.
+`categories` is the full goal tree. `activity` is an append-only log of
+`{ date, categoryId }` completion events — per-category streak and 7-day momentum
+are computed from it, never stored. The file is seeded on first read if absent and
+persists across container teardown and image rebuilds via the bind mount.
 
-## Local development (optional, needs Node 20+ on the host)
+## API
+
+```
+GET  /api/goals         → full document
+PUT  /api/goals         → replace document (rejects empty categories; atomic write)
+POST /api/goals/reset   → reseed from sample
+```
+
+The client loads on mount and writes the whole document on a debounced change,
+flushing on unload. Single-writer, so no merge logic.
+
+## Development
+
+Requires Node 20+.
 
 ```bash
 npm install
-npm run dev        # Vite (:5173) + API (:5174), open http://localhost:5173
-npm run typecheck  # tsc, no emit
+npm run dev        # Vite :5173, API :5174 (proxied)
+npm run typecheck  # tsc --noEmit
+npm run build      # → dist/, served by `npm start`
 ```
-
-The Docker path above needs none of this.
 
 ## Layout
 
 ```
-data/            data/goals.json — the persisted memory (volume-backed)
-server/          Express API + file store + seed dataset
-src/lib/         framework-agnostic logic (progress rollups, calendar lenses, persistence client)
-src/components/  UI atoms, the three nav modes, the tweaks panel
-docker/          Dockerfile, docker-compose.yml, ignore file
+src/lib         rollups, calendar/ISO-week math, activity, fetch client, tree ops
+src/components  UI primitives, the three view modes, tweaks panel
+server          Express app, file store, seed dataset
+docker          Dockerfile, compose, build ignore
 ```
+
+## Constraints
+
+- Single-user, single-writer; no auth or multi-device sync.
+- Date-derived views (current week/month, pace) read the client clock at load time.

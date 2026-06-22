@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ActivityEvent, Category, Ops } from "./types/model";
 import { bumpUidCounter, clone, computeDefaultExpanded, findSubtask, removeById, uid, walk } from "./lib/tree";
 import { todayISO } from "./lib/activity";
-import { CURRENT_MONTH, CURRENT_WEEK, weekMeta } from "./lib/calendar";
+import { CURRENT_MONTH, CURRENT_WEEK, CURRENT_YEAR, weekMeta } from "./lib/calendar";
 import { yearProgress } from "./lib/progress";
 import { loadGoals, resetGoals, saveGoals } from "./lib/api";
 import { TabsMode } from "./components/modes/TabsMode";
@@ -159,7 +159,7 @@ export function App() {
           <span className="brand-mark"><span className="brand-ring" style={{ ["--p" as string]: `${Math.round(overall * 100)}%` }} /></span>
           <div className="brand-txt">
             <span className="brand-name">Strata</span>
-            <span className="brand-sub">Goals · 2026</span>
+            <span className="brand-sub">Goals · {CURRENT_YEAR}</span>
           </div>
         </div>
 

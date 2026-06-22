@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { ActivityEvent, Category, Ops, Track, YearGoal } from "../../types/model";
 import { buildIndex } from "../../lib/tree";
-import { CURRENT_WEEK, LEVEL_LABEL } from "../../lib/calendar";
+import { CURRENT_MONTH, CURRENT_WEEK, CURRENT_YEAR, LEVEL_LABEL } from "../../lib/calendar";
 import { AddRow } from "../ui";
 import { CatHeader, GoalCard, GoalGroupHeader, MonthLens, TrackDetail, WeekHome, type TrackInfo } from "./pieces";
 
@@ -16,20 +16,20 @@ interface Crumb {
 export function TabsMode({ cats, ops, catFilter, activity }: { cats: Category[]; ops: Ops; catFilter: string; activity: ActivityEvent[] }) {
   const [level, setLevel] = useState<Level>("week"); // week = home
   const [focus, setFocus] = useState<string | null>(null); // a year-goal id OR a track id
-  const [monthSel, setMonthSel] = useState<string>("June");
+  const [monthSel, setMonthSel] = useState<string>(CURRENT_MONTH);
   const idx = useMemo(() => buildIndex(cats), [cats]);
   const fcats = catFilter === "all" ? cats : cats.filter((c) => c.id === catFilter);
   const fInfo = focus ? idx[focus] : null;
 
-  const crumbs: Crumb[] = [{ label: "2026", onClick: () => { setLevel("year"); setFocus(null); } }];
+  const crumbs: Crumb[] = [{ label: String(CURRENT_YEAR), onClick: () => { setLevel("year"); setFocus(null); } }];
   if (level === "year" && fInfo) {
     if (fInfo.node.level === "year") crumbs.push({ label: fInfo.node.title });
     if (fInfo.node.level === "track") {
       crumbs.push({ label: fInfo.year!.title, onClick: () => setFocus(fInfo.year!.id) });
       crumbs.push({ label: fInfo.node.title });
     }
-  } else if (level === "month") crumbs.push({ label: monthSel + " 2026" });
-  else if (level === "week") crumbs.push({ label: "This week · " + CURRENT_WEEK.replace("2026-", "") });
+  } else if (level === "month") crumbs.push({ label: `${monthSel} ${CURRENT_YEAR}` });
+  else if (level === "week") crumbs.push({ label: "This week · " + CURRENT_WEEK.replace(/^\d{4}-/, "") });
 
   const openGoal = (y: YearGoal) => { setFocus(y.id); setLevel("year"); };
   const openTrack = (t: Track) => { setFocus(t.id); setLevel("year"); };

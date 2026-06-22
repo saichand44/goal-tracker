@@ -1,13 +1,81 @@
-// Calendar constants, the schedulable-week catalog, and the pace signal.
-// Framework-agnostic — ported verbatim from the prototype's data.jsx.
+// Calendar — computed from the actual current date when the app loads, so the
+// Week "what to do now", the Month lens, and the pace signal track real time.
 
-export const CURRENT_WEEK = "2026-W25"; // Jun 15–21, 2026 (today = Sun Jun 21)
-export const CURRENT_MONTH = "June";
-export const TODAY = "Sun Jun 21";
+const MONTHS_FULL = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const MONTHS_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_MS = 86_400_000;
 
-// How far through the year we are (Jun 21 ≈ day 172) — drives the pace signal.
-// TODO: in production derive this from new Date() (day-of-year / 365).
-export const YEAR_ELAPSED = 172 / 365;
+const pad2 = (n: number): string => String(n).padStart(2, "0");
+const dateOnly = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d: Date, days: number): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+
+// ISO-8601 week (the week is owned by the year containing its Thursday).
+function isoWeekId(date: Date): string {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day); // shift to this week's Thursday
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / DAY_MS + 1) / 7);
+  return `${d.getUTCFullYear()}-W${pad2(week)}`;
+}
+
+const mondayOf = (date: Date): Date => addDays(date, -((date.getDay() || 7) - 1));
+
+// "Jun 15–21" within a month, "Jun 29–Jul 5" across months.
+function rangeLabel(monday: Date): string {
+  const sunday = addDays(monday, 6);
+  const start = `${MONTHS_ABBR[monday.getMonth()]} ${monday.getDate()}`;
+  const end = monday.getMonth() === sunday.getMonth()
+    ? `${sunday.getDate()}`
+    : `${MONTHS_ABBR[sunday.getMonth()]} ${sunday.getDate()}`;
+  return `${start}–${end}`;
+}
+
+// A week's month = the month of its Thursday (matches ISO ownership).
+const monthOf = (monday: Date): string => MONTHS_FULL[addDays(monday, 3).getMonth()];
+
+function dayOfYear(d: Date): number {
+  return Math.floor((dateOnly(d).getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / DAY_MS);
+}
+const daysInYear = (y: number): number => ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365);
+
+const NOW = new Date();
+
+export const CURRENT_YEAR = NOW.getFullYear();
+export const CURRENT_WEEK = isoWeekId(NOW);
+export const CURRENT_MONTH = MONTHS_FULL[NOW.getMonth()];
+export const TODAY = `${WEEKDAYS_ABBR[NOW.getDay()]} ${MONTHS_ABBR[NOW.getMonth()]} ${NOW.getDate()}`;
+
+// Fraction of the year elapsed — drives the pace / "on track" signal.
+export const YEAR_ELAPSED = dayOfYear(NOW) / daysInYear(NOW.getFullYear());
+
+export interface WeekMeta {
+  iso: string;
+  range: string;
+  month: string;
+}
+
+// Rolling catalog of schedulable weeks: 12 weeks back through 24 weeks ahead.
+function buildWeekCatalog(): WeekMeta[] {
+  const base = mondayOf(NOW);
+  const weeks: WeekMeta[] = [];
+  for (let i = -12; i <= 24; i++) {
+    const monday = addDays(base, i * 7);
+    weeks.push({ iso: isoWeekId(monday), range: rangeLabel(monday), month: monthOf(monday) });
+  }
+  return weeks;
+}
+
+export const WEEK_CATALOG: WeekMeta[] = buildWeekCatalog();
+
+export const weekMeta = (iso: string): WeekMeta | null =>
+  WEEK_CATALOG.find((w) => w.iso === iso) || null;
+
+export const MONTH_ORDER = MONTHS_FULL;
 
 export type PaceTone = "ahead" | "ontrack" | "behind";
 export interface Pace {
@@ -21,42 +89,6 @@ export function paceOf(progress: number): Pace {
   if (delta <= -0.1) return { label: "Behind", tone: "behind" };
   return { label: "On track", tone: "ontrack" };
 }
-
-export interface WeekMeta {
-  iso: string;
-  range: string;
-  month: string;
-}
-
-// Real 2026 ISO weeks available for scheduling / rescheduling a chunk.
-export const WEEK_CATALOG: WeekMeta[] = [
-  { iso: "2026-W18", range: "Apr 27–May 3", month: "May" },
-  { iso: "2026-W19", range: "May 4–10", month: "May" },
-  { iso: "2026-W20", range: "May 11–17", month: "May" },
-  { iso: "2026-W21", range: "May 18–24", month: "May" },
-  { iso: "2026-W22", range: "May 25–31", month: "May" },
-  { iso: "2026-W23", range: "Jun 1–7", month: "June" },
-  { iso: "2026-W24", range: "Jun 8–14", month: "June" },
-  { iso: "2026-W25", range: "Jun 15–21", month: "June" },
-  { iso: "2026-W26", range: "Jun 22–28", month: "June" },
-  { iso: "2026-W27", range: "Jun 29–Jul 5", month: "July" },
-  { iso: "2026-W28", range: "Jul 6–12", month: "July" },
-  { iso: "2026-W29", range: "Jul 13–19", month: "July" },
-  { iso: "2026-W30", range: "Jul 20–26", month: "July" },
-  { iso: "2026-W31", range: "Jul 27–Aug 2", month: "August" },
-  { iso: "2026-W32", range: "Aug 3–9", month: "August" },
-  { iso: "2026-W33", range: "Aug 10–16", month: "August" },
-  { iso: "2026-W34", range: "Aug 17–23", month: "August" },
-  { iso: "2026-W35", range: "Aug 24–30", month: "August" },
-];
-
-export const weekMeta = (iso: string): WeekMeta | null =>
-  WEEK_CATALOG.find((w) => w.iso === iso) || null;
-
-export const MONTH_ORDER = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
 
 export const LEVEL_LABEL: Record<string, string> = {
   year: "Year",

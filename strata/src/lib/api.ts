@@ -2,8 +2,9 @@
 // server-side JSON file exposed at /api/goals. The whole store (categories +
 // activity log) is a single resource, so loads and saves are one round-trip each.
 import type { ActivityEvent, Category, Store } from "../types/model";
+import { CURRENT_YEAR } from "./calendar";
 
-const YEAR = 2026;
+const YEAR = CURRENT_YEAR;
 
 export interface GoalsPayload {
   categories: Category[];

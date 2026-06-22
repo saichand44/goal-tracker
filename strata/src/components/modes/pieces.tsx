@@ -3,9 +3,12 @@ import type { ActivityEvent, Category, Ops, LeveledNode, Track, WeekChunk, YearG
 import { countOf, progressOf, trackProgress, weekProgress, yearProgress } from "../../lib/progress";
 import { chunksInMonth, chunksInWeek, groupByTrack, monthSummary, monthsWithChunks } from "../../lib/lenses";
 import { momentumFor, streakFor } from "../../lib/activity";
-import { CURRENT_MONTH, CURRENT_WEEK, TODAY, YEAR_ELAPSED } from "../../lib/calendar";
+import { CURRENT_MONTH, CURRENT_WEEK, CURRENT_YEAR, TODAY, WEEK_CATALOG, YEAR_ELAPSED, weekMeta } from "../../lib/calendar";
 import { AddRow, Check, DeleteButton, Editable, Momentum, PacePill, ProgressBar, RescheduleMenu, StreakBadge, confirmMessage, useJustCompleted } from "../ui";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+
+// Drag-and-drop transfer key for a week chunk being rescheduled.
+const DND_WEEK = "application/x-strata-week";
 
 export const dotOf = (cat: Category): string => `oklch(0.6 0.08 ${cat.hue})`;
 const avgArr = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -63,6 +66,15 @@ export function ChunkCard({ week, cat, ops, context }: { week: WeekChunk; cat: C
   return (
     <article className={`week-card ${complete ? "is-complete" : ""} ${burst ? "burst" : ""}`} style={{ ["--cat" as string]: dotOf(cat) }}>
       <div className="week-card-head">
+        <span className="drag-grip" draggable
+          onDragStart={(e) => { e.dataTransfer.setData(DND_WEEK, week.id); e.dataTransfer.setData("text/plain", week.id); e.dataTransfer.effectAllowed = "move"; }}
+          title="Drag onto a week to reschedule" aria-label="Drag to reschedule">
+          <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor" aria-hidden="true">
+            <circle cx="2.5" cy="3" r="1.2" /><circle cx="7.5" cy="3" r="1.2" />
+            <circle cx="2.5" cy="7" r="1.2" /><circle cx="7.5" cy="7" r="1.2" />
+            <circle cx="2.5" cy="11" r="1.2" /><circle cx="7.5" cy="11" r="1.2" />
+          </svg>
+        </span>
         <span className="cat-dot sm" style={{ background: dotOf(cat) }} />
         <span className="week-card-cat">{cat.name}</span>
         {complete && <span className="done-chip">✓ Done</span>}
@@ -213,7 +225,7 @@ export function MonthLens({ fcats, ops, onOpenTrack, month, setMonth }: MonthLen
         <button className="mstep" disabled={curIdx <= 0} onClick={() => go(-1)} aria-label="Previous month">‹</button>
         <div className="month-nav-mid">
           <div className="month-nav-head">
-            <span className="month-nav-title">{cur} <span className="month-nav-yr">2026</span></span>
+            <span className="month-nav-title">{cur} <span className="month-nav-yr">{CURRENT_YEAR}</span></span>
             {isNow ? <span className="month-now-chip">This month</span>
               : curIdx < months.indexOf(CURRENT_MONTH) ? <span className="month-past-chip">History</span>
               : <span className="month-future-chip">Upcoming</span>}
@@ -240,6 +252,7 @@ export function MonthLens({ fcats, ops, onOpenTrack, month, setMonth }: MonthLen
           </div>
         </div>
       </div>
+      <WeekRail ops={ops} />
       {groups.length === 0 && <div className="month-empty">Nothing scheduled in {cur}.</div>}
       {groups.map((g) => (
         <section className="book-sec" key={g.track.id}>
@@ -268,18 +281,49 @@ export function MonthLens({ fcats, ops, onOpenTrack, month, setMonth }: MonthLen
   );
 }
 
+// Drop target for drag-to-reschedule: a horizontal strip of weeks. Dropping a
+// dragged chunk card onto a cell reschedules it to that week.
+export function WeekRail({ ops }: { ops: Ops }) {
+  const [over, setOver] = useState<string | null>(null);
+  const idx = WEEK_CATALOG.findIndex((w) => w.iso === CURRENT_WEEK);
+  const start = Math.max(0, (idx < 0 ? 0 : idx) - 2);
+  const weeks = WEEK_CATALOG.slice(start, start + 15);
+  return (
+    <div className="week-rail" aria-label="Drag a card onto a week to reschedule it">
+      <span className="week-rail-hint mono">Drag →</span>
+      {weeks.map((w) => (
+        <div key={w.iso}
+          className={`week-rail-cell ${w.iso === CURRENT_WEEK ? "now" : ""} ${over === w.iso ? "over" : ""}`}
+          onDragOver={(e) => { e.preventDefault(); if (over !== w.iso) setOver(w.iso); }}
+          onDragLeave={() => setOver((o) => (o === w.iso ? null : o))}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(null);
+            const id = e.dataTransfer.getData(DND_WEEK) || e.dataTransfer.getData("text/plain");
+            if (id) ops.rescheduleWeek(id, w.iso);
+          }}>
+          <span className="week-rail-range mono">{w.range}</span>
+          <span className="week-rail-mo">{w.month.slice(0, 3)}{w.iso === CURRENT_WEEK ? " · now" : ""}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Week home: this week's chunks across books.
 export function WeekHome({ fcats, ops }: { fcats: Category[]; ops: Ops }) {
   const chunks = chunksInWeek(fcats, CURRENT_WEEK);
+  const thisWeek = weekMeta(CURRENT_WEEK);
   return (
     <div className="week-home">
       <div className="week-banner">
         <div>
-          <div className="week-banner-eyebrow mono">This week · {CURRENT_WEEK.replace("2026-", "")}</div>
-          <div className="week-banner-title">Jun 15 – 21 — what to do now</div>
+          <div className="week-banner-eyebrow mono">This week · {CURRENT_WEEK.replace(/^\d{4}-/, "")}</div>
+          <div className="week-banner-title">{thisWeek ? `${thisWeek.range} — what to do now` : "What to do now"}</div>
         </div>
         <div className="week-banner-today">Today<span>{TODAY}</span></div>
       </div>
+      <WeekRail ops={ops} />
       <div className="week-cols">
         {chunks.map(({ cat, year, track, week }) => (
           <ChunkCard key={week.id} week={week} cat={cat} ops={ops}
