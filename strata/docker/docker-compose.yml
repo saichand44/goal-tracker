@@ -1,0 +1,12 @@
+services:
+  strata:
+    build:
+      context: ..              # app root, so the build sees package.json/src/server
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../data:/app/data      # goals.json persists on the host; survives down/up
+    environment:
+      PORT: "8000"
+    restart: unless-stopped

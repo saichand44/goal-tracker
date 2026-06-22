@@ -1,0 +1,23 @@
+:root {
+  --bg: oklch(0.984 0.005 247);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.976 0.006 247);
+  --border: oklch(0.922 0.008 247);
+  --border-2: oklch(0.872 0.011 247);
+  --ink: oklch(0.30 0.025 256);
+  --ink-2: oklch(0.46 0.02 256);
+  --muted: oklch(0.585 0.016 256);
+  --faint: oklch(0.74 0.012 256);
+  --accent: oklch(0.55 0.085 255);
+  --done: oklch(0.62 0.09 155);
+  --shadow-sm: 0 1px 2px oklch(0.4 0.03 256 / 0.04), 0 1px 1px oklch(0.4 0.03 256 / 0.03);
+  --shadow-md: 0 2px 4px oklch(0.4 0.03 256 / 0.05), 0 4px 12px oklch(0.4 0.03 256 / 0.05);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --card-pad: 18px;
+  --row-pad: 9px 12px;
+  --gap: 14px;
+  --fs: 14.5px;
+}
+[data-density="compact"] { --card-pad: 13px; --row-pad: 6px 10px; --gap: 9px; --fs: 13.5px; }
+[data-density="comfy"]   { --card-pad: 24px; --row-pad: 12px 15px; --gap: 20px; --fs: 15px; }

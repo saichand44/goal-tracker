@@ -1,0 +1,8 @@
+# Dependencies and build output (inside the strata app)
+strata/node_modules
+strata/dist
+*.log
+
+# Live memory file — runtime goal data, never commit
+strata/data/goals.json
+strata/data/goals.json.tmp
