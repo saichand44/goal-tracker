@@ -1,6 +1,8 @@
 // Pure progress rollups + counts. Progress follows the checked sub-tasks, never
 // the calendar, so non-contiguous scheduling and revisiting a track stay correct.
+// A measured goal is the exception: its progress follows its logged number.
 import type { LeveledNode, Subtask, Track, WeekChunk, YearGoal } from "../types/model";
+import { measureProgress } from "./measure";
 
 const average = (xs: number[]): number =>
   xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
@@ -19,7 +21,7 @@ export const trackProgress = (track: Track): number => {
 };
 
 export const yearProgress = (year: YearGoal): number =>
-  average((year.tracks || []).map(trackProgress));
+  year.measure ? measureProgress(year.measure) : average((year.tracks || []).map(trackProgress));
 
 export const progressOf = (node: LeveledNode): number => {
   if (node.level === "week") return weekProgress(node);
