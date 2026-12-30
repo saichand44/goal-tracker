@@ -1,7 +1,7 @@
 // Calendar — computed from the actual current date when the app loads, so the
 // Week "what to do now", the Month lens, and the pace signal track real time.
 
-const MONTHS_FULL = [
+export const MONTHS_FULL = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
@@ -11,7 +11,7 @@ const DAY_MS = 86_400_000;
 
 const pad2 = (n: number): string => String(n).padStart(2, "0");
 const dateOnly = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const addDays = (d: Date, days: number): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+export const addDays = (d: Date, days: number): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 
 // ISO-8601 week (the week is owned by the year containing its Thursday).
 function isoWeekId(date: Date): string {
@@ -23,10 +23,10 @@ function isoWeekId(date: Date): string {
   return `${d.getUTCFullYear()}-W${pad2(week)}`;
 }
 
-const mondayOf = (date: Date): Date => addDays(date, -((date.getDay() || 7) - 1));
+export const mondayOf = (date: Date): Date => addDays(date, -((date.getDay() || 7) - 1));
 
 // "Jun 15–21" within a month, "Jun 29–Jul 5" across months.
-function rangeLabel(monday: Date): string {
+export function rangeLabel(monday: Date): string {
   const sunday = addDays(monday, 6);
   const start = `${MONTHS_ABBR[monday.getMonth()]} ${monday.getDate()}`;
   const end = monday.getMonth() === sunday.getMonth()
@@ -36,14 +36,14 @@ function rangeLabel(monday: Date): string {
 }
 
 // A week's month = the month of its Thursday (matches ISO ownership).
-const monthOf = (monday: Date): string => MONTHS_FULL[addDays(monday, 3).getMonth()];
+export const monthOf = (monday: Date): string => MONTHS_FULL[addDays(monday, 3).getMonth()];
 
 function dayOfYear(d: Date): number {
   return Math.floor((dateOnly(d).getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / DAY_MS);
 }
 const daysInYear = (y: number): number => ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365);
 
-const NOW = new Date();
+export const NOW = new Date();
 
 export const CURRENT_YEAR = NOW.getFullYear();
 export const CURRENT_WEEK = isoWeekId(NOW);
@@ -99,11 +99,6 @@ function buildWeekCatalog(): WeekMeta[] {
 
 export const WEEK_CATALOG: WeekMeta[] = buildWeekCatalog();
 
-export const weekMeta = (iso: string): WeekMeta | null =>
-  WEEK_CATALOG.find((w) => w.iso === iso) || null;
-
-export const MONTH_ORDER = MONTHS_FULL;
-
 export type PaceTone = "ahead" | "ontrack" | "behind";
 export interface Pace {
   label: string;
@@ -119,6 +114,7 @@ export function paceOf(progress: number): Pace {
 
 export const LEVEL_LABEL: Record<string, string> = {
   year: "Year",
+  quarter: "Quarter",
   month: "Month",
   week: "Week",
 };

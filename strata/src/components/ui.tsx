@@ -1,6 +1,8 @@
 // Shared presentational components, ported from the prototype's ui.jsx.
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { WEEK_CATALOG, YEAR_ELAPSED, paceOf, type WeekMeta } from "../lib/calendar";
+import type { PeriodKind, WeekChunk } from "../types/model";
+import { YEAR_ELAPSED, paceOf } from "../lib/calendar";
+import { PERIOD_CATALOG, PERIOD_KINDS, PERIOD_KIND_LABEL, periodKindOf } from "../lib/periods";
 
 // Thin linear progress bar with mono percentage; optional `marker` (0..1) draws
 // an "expected pace" tick.
@@ -52,14 +54,15 @@ export function useJustCompleted(complete: boolean): boolean {
   return burst;
 }
 
-// Small popover to move a chunk to a different calendar week.
+// Small popover to move a chunk to a different week, month or quarter.
 interface RescheduleMenuProps {
-  week: WeekMeta & { iso: string };
+  chunk: WeekChunk;
   hue?: number;
-  onPick: (iso: string) => void;
+  onPick: (periodKey: string) => void;
 }
-export function RescheduleMenu({ week, hue, onPick }: RescheduleMenuProps) {
+export function RescheduleMenu({ chunk, hue, onPick }: RescheduleMenuProps) {
   const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<PeriodKind>(periodKindOf(chunk));
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -72,20 +75,28 @@ export function RescheduleMenu({ week, hue, onPick }: RescheduleMenuProps) {
   const accent = hue != null ? `oklch(0.55 0.085 ${hue})` : "var(--accent)";
   return (
     <span className="resched" ref={ref}>
-      <button className="resched-btn mono" onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} title="Reschedule to another week">
-        {week.range}
+      <button className="resched-btn mono" onClick={(e) => { e.stopPropagation(); setKind(periodKindOf(chunk)); setOpen((o) => !o); }} title="Reschedule to another week, month or quarter">
+        {chunk.range}
         <svg width="9" height="9" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {open && (
         <div className="resched-menu">
-          <div className="resched-menu-head">Move to week</div>
+          <div className="resched-menu-head">Move to</div>
+          <div className="resched-kinds">
+            {PERIOD_KINDS.map((offeredKind) => (
+              <button key={offeredKind} className={`resched-kind ${offeredKind === kind ? "on" : ""}`}
+                onClick={(e) => { e.stopPropagation(); setKind(offeredKind); }}>
+                {PERIOD_KIND_LABEL[offeredKind]}
+              </button>
+            ))}
+          </div>
           <div className="resched-menu-list">
-            {WEEK_CATALOG.map((w) => (
-              <button key={w.iso} className={`resched-opt ${w.iso === week.iso ? "cur" : ""}`}
-                onClick={(e) => { e.stopPropagation(); onPick(w.iso); setOpen(false); }}>
-                <span className="resched-opt-range">{w.range}</span>
-                <span className="resched-opt-mo">{w.month}</span>
-                {w.iso === week.iso && <span className="resched-opt-dot" style={{ background: accent }} />}
+            {PERIOD_CATALOG[kind].map((period) => (
+              <button key={period.key} className={`resched-opt ${period.key === chunk.iso ? "cur" : ""}`}
+                onClick={(e) => { e.stopPropagation(); onPick(period.key); setOpen(false); }}>
+                <span className="resched-opt-range">{period.label}</span>
+                {kind === "week" && <span className="resched-opt-mo">{period.monthName}</span>}
+                {period.key === chunk.iso && <span className="resched-opt-dot" style={{ background: accent }} />}
               </button>
             ))}
           </div>

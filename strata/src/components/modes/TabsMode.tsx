@@ -1,13 +1,15 @@
 // Goals screen — tabs + breadcrumbs. Year goals → book/project breakdown →
-// book detail; plus the Month and Week calendar lenses.
+// book detail; plus the Quarter, Month and Week calendar lenses.
 import { useMemo, useState, type ReactNode } from "react";
 import type { ActivityEvent, Category, Ops, Track, YearGoal } from "../../types/model";
 import { buildIndex } from "../../lib/tree";
-import { CURRENT_MONTH, CURRENT_WEEK, CURRENT_YEAR, LEVEL_LABEL } from "../../lib/calendar";
+import { CURRENT_WEEK, CURRENT_YEAR, LEVEL_LABEL } from "../../lib/calendar";
+import { CURRENT_PERIOD, periodOfKey } from "../../lib/periods";
 import { AddRow } from "../ui";
+import { QuarterLens } from "./QuarterLens";
 import { CatHeader, GoalCard, GoalGroupHeader, MonthLens, TrackDetail, WeekHome, type TrackInfo } from "./pieces";
 
-type Level = "year" | "month" | "week";
+type Level = "year" | "quarter" | "month" | "week";
 interface Crumb {
   label: string;
   onClick?: () => void;
@@ -24,7 +26,8 @@ interface TabsModeProps {
 export function TabsMode({ cats, ops, catFilter, activity, initialGoalId }: TabsModeProps) {
   const [level, setLevel] = useState<Level>("year");
   const [focus, setFocus] = useState<string | null>(initialGoalId); // a year-goal id OR a track id
-  const [monthSel, setMonthSel] = useState<string>(CURRENT_MONTH);
+  const [monthSel, setMonthSel] = useState<string>(CURRENT_PERIOD.month.key);
+  const [quarterSel, setQuarterSel] = useState<string>(CURRENT_PERIOD.quarter.key);
   const idx = useMemo(() => buildIndex(cats), [cats]);
   const fcats = catFilter === "all" ? cats : cats.filter((c) => c.id === catFilter);
   const fInfo = focus ? idx[focus] : null;
@@ -36,7 +39,8 @@ export function TabsMode({ cats, ops, catFilter, activity, initialGoalId }: Tabs
       crumbs.push({ label: fInfo.year!.title, onClick: () => setFocus(fInfo.year!.id) });
       crumbs.push({ label: fInfo.node.title });
     }
-  } else if (level === "month") crumbs.push({ label: `${monthSel} ${CURRENT_YEAR}` });
+  } else if (level === "quarter") crumbs.push({ label: periodOfKey(quarterSel)?.label ?? quarterSel });
+  else if (level === "month") crumbs.push({ label: periodOfKey(monthSel)?.label ?? monthSel });
   else if (level === "week") crumbs.push({ label: "This week · " + CURRENT_WEEK.replace(/^\d{4}-/, "") });
 
   const openGoal = (y: YearGoal) => { setFocus(y.id); setLevel("year"); };
@@ -81,6 +85,8 @@ export function TabsMode({ cats, ops, catFilter, activity, initialGoalId }: Tabs
       const info: TrackInfo = { node: fInfo.node, cat: fInfo.cat, year: fInfo.year! };
       body = <TrackDetail info={info} ops={ops} />;
     }
+  } else if (level === "quarter") {
+    body = <QuarterLens fcats={fcats} ops={ops} quarterKey={quarterSel} setQuarterKey={setQuarterSel} />;
   } else if (level === "month") {
     body = <MonthLens fcats={fcats} ops={ops} onOpenTrack={openTrack} month={monthSel} setMonth={setMonthSel} />;
   } else {
@@ -90,7 +96,7 @@ export function TabsMode({ cats, ops, catFilter, activity, initialGoalId }: Tabs
   return (
     <div>
       <div className="tabbar">
-        {(["year", "month", "week"] as Level[]).map((lv) => (
+        {(["year", "quarter", "month", "week"] as Level[]).map((lv) => (
           <button key={lv} className={`tab ${level === lv ? "active" : ""}`}
             onClick={() => { setLevel(lv); if (lv === "year") setFocus(null); }}>
             {LEVEL_LABEL[lv]}

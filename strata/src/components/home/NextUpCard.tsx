@@ -49,7 +49,7 @@ export function NextUpCard({ categories, nextTasks, onToggleSubtask, onOpenGoals
       <div className="next-up-head">Next up<small>one per goal</small></div>
       {rows.length === 0 ? (
         <div className="next-up-empty">
-          <p>No open tasks. Schedule a week on a goal and its first task shows up here.</p>
+          <p>No open tasks. Add one with “+ task” on a goal and it shows up here.</p>
           <button onClick={onOpenGoals}>Open goals →</button>
         </div>
       ) : (
@@ -62,7 +62,7 @@ export function NextUpCard({ categories, nextTasks, onToggleSubtask, onOpenGoals
               </button>
               <div>
                 <b>{task.subtask.title}</b>
-                <small>{task.goal.title}</small>
+                <small>{task.goal.title} · {task.chunk.range}</small>
               </div>
             </div>
           ))}

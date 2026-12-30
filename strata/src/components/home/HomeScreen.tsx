@@ -23,7 +23,7 @@ export function HomeScreen({ categories, habits, habitCompletions, ops, onOpenGo
       <div className="home-panes">
         <section>
           <h2 className="home-section-title">Yearly goals <small>{nextTasks.length} with open tasks</small></h2>
-          <GoalList categories={categories} nextTasks={nextTasks} onOpenGoal={onOpenGoal} onOpenGoals={onOpenGoals} />
+          <GoalList categories={categories} nextTasks={nextTasks} ops={ops} onOpenGoal={onOpenGoal} onOpenGoals={onOpenGoals} />
         </section>
         <div className="home-pane-stack">
           <section>

@@ -3,10 +3,13 @@
 // saves to the server JSON file via lib/api (replacing the prototype's
 // localStorage).
 import { useEffect, useRef, useState } from "react";
-import type { ActivityEvent, Category, Habit, HabitCompletions, Ops, Screen } from "./types/model";
+import type { ActivityEvent, Category, Habit, HabitCompletions, Ops, Screen, YearGoal } from "./types/model";
 import { bumpUidCounter, clone, findSubtask, removeById, uid, walk } from "./lib/tree";
 import { todayISO } from "./lib/activity";
-import { CURRENT_MONTH, CURRENT_WEEK, CURRENT_YEAR, TODAY, weekMeta } from "./lib/calendar";
+import { CURRENT_MONTH, CURRENT_YEAR, TODAY } from "./lib/calendar";
+import { chunkSchedule, periodOfKey } from "./lib/periods";
+import { withMeasureLogged } from "./lib/measure";
+import { withQuickTask } from "./lib/quickAdd";
 import { withAllHabitsCompletedOn, withHabitCompletionToggled, withoutHabit } from "./lib/habits";
 import { loadGoals, resetGoals, saveGoals, type GoalsPayload } from "./lib/api";
 import { HomeScreen } from "./components/home/HomeScreen";
@@ -105,6 +108,9 @@ export function App() {
     return () => window.removeEventListener("beforeunload", flush);
   }, []);
 
+  const updateGoal = (goalId: string, update: (goal: YearGoal) => void) =>
+    setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === goalId && "tracks" in node) update(node); }); return n; });
+
   const ops: Ops = {
     toggle: (sid) => {
       const found = findSubtask(catsRef.current, sid);
@@ -126,12 +132,16 @@ export function App() {
     },
     edit: (id, title) => setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === id && "title" in node) node.title = title; }); return n; }),
     addSubtask: (wid, title) => setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === wid && "subtasks" in node) node.subtasks.push({ id: uid("t"), title, done: false }); }); return n; }),
-    addWeek: (tid, title) => setCats((c) => { const n = clone(c); const m = weekMeta(CURRENT_WEEK)!; walk(n, (node) => { if (node.id === tid && "weeks" in node) node.weeks.push({ id: uid("w"), title, level: "week", iso: m.iso, month: m.month, range: m.range, subtasks: [] }); }); return n; }),
+    quickAddTask: (goalId, trackId, title, periodKind) => setCats((c) => withQuickTask(c, goalId, trackId, title, periodKind)),
+    addChunk: (trackId, title, periodKey) => setCats((c) => { const period = periodOfKey(periodKey); if (!period) return c; const n = clone(c); walk(n, (node) => { if (node.id === trackId && "weeks" in node) node.weeks.push({ id: uid("w"), title, level: "week", ...chunkSchedule(period), subtasks: [] }); }); return n; }),
     addTrack: (yid, title) => setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === yid && "tracks" in node) node.tracks.push({ id: uid("k"), level: "track", title, span: CURRENT_MONTH.slice(0, 3), note: "", weeks: [] }); }); return n; }),
     addGoal: (catId, title) => setCats((c) => { const n = clone(c); const cat = n.find((x) => x.id === catId); if (cat) cat.goals.push({ id: uid("y"), level: "year", title, note: "", tracks: [] }); return n; }),
+    setGoalMeasure: (goalId, target) => updateGoal(goalId, (goal) => { goal.measure = { ...target, entries: goal.measure?.entries ?? [] }; }),
+    clearGoalMeasure: (goalId) => updateGoal(goalId, (goal) => { delete goal.measure; }),
+    logGoalMeasure: (goalId, value) => updateGoal(goalId, (goal) => { if (goal.measure) goal.measure = withMeasureLogged(goal.measure, todayISO(), value); }),
     addCategory: (name) => setCats((c) => [...clone(c), { id: uid("cat"), name, hue: CATEGORY_HUES[c.length % CATEGORY_HUES.length], trackNoun: "Track", leafNoun: "task", goals: [] }]),
     renameCategory: (id, name) => setCats((c) => { const n = clone(c); const cat = n.find((x) => x.id === id); if (cat) cat.name = name; return n; }),
-    rescheduleWeek: (wid, iso) => setCats((c) => { const n = clone(c); const m = weekMeta(iso); if (!m) return c; walk(n, (node) => { if (node.id === wid && "iso" in node) { node.iso = m.iso; node.month = m.month; node.range = m.range; } }); return n; }),
+    rescheduleChunk: (chunkId, periodKey) => setCats((c) => { const period = periodOfKey(periodKey); if (!period) return c; const n = clone(c); walk(n, (node) => { if (node.id === chunkId && "iso" in node) Object.assign(node, chunkSchedule(period)); }); return n; }),
     remove: (id) => setCats((c) => { const n = clone(c); removeById(n, id); return n; }),
     addHabit: (title) => setHabits((h) => [...h, { id: uid("h"), title }]),
     renameHabit: (habitId, title) => setHabits((h) => h.map((habit) => (habit.id === habitId ? { ...habit, title } : habit))),

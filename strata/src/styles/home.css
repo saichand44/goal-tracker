@@ -51,12 +51,13 @@
 /* ----- yearly goals ----- */
 .goal-list { display: grid; gap: 12px; }
 .goal-row {
-  display: grid; grid-template-columns: 1fr auto; column-gap: 14px; align-items: end; text-align: left;
+  display: grid; grid-template-columns: 1fr auto; column-gap: 14px; align-items: end; text-align: left; cursor: pointer;
   padding: 18px 20px; border-radius: 26px; background: var(--surface); box-shadow: var(--shadow-sm);
   transition: transform 0.5s var(--ease-out), box-shadow 0.5s;
   animation: home-rise 0.7s var(--ease-out) both; animation-delay: calc(var(--row) * 80ms + 300ms);
 }
 .goal-row:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.goal-row-text { text-align: left; }
 .goal-row-text b { display: block; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
 .goal-row-text small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .goal-row-percent { font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -68,6 +69,19 @@
   animation: home-grow 1.4s var(--ease-out) both; animation-delay: calc(var(--row) * 80ms + 500ms);
 }
 .goal-row-meter i::after { content: ""; position: absolute; right: -5px; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px oklch(0.91 0.19 122 / 0.3); }
+.goal-row-actions { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; cursor: default; }
+.goal-row-action { font-size: 12px; padding: 6px 13px; border-radius: 99px; background: #fff; color: var(--ink-2); transition: background 0.3s, color 0.3s; }
+.goal-row-action:hover:not(:disabled) { background: var(--ink); color: #fff; }
+.goal-row-action:disabled { color: var(--faint); cursor: default; }
+.quick-add, .measure-log { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.quick-add { flex: 1; min-width: 220px; }
+.quick-add input, .quick-add select, .measure-log input {
+  font: inherit; color: var(--ink); background: #fff; border: 1px solid transparent; border-radius: 99px; padding: 6px 13px; outline: none;
+}
+.quick-add input { flex: 1; min-width: 0; }
+.quick-add select { max-width: 34%; }
+.measure-log input { width: 84px; }
+.quick-add input:focus, .quick-add select:focus, .measure-log input:focus { border-color: var(--lime-strong); box-shadow: 0 0 0 3px oklch(0.91 0.19 122 / 0.35); }
 .goal-list-add { justify-self: start; padding: 6px 20px; font-size: 13px; color: var(--muted); transition: color 0.3s; }
 .goal-list-add:hover { color: var(--ink); }
 
