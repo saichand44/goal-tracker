@@ -40,7 +40,8 @@ One document at `data/goals.json`, bind-mounted to the host:
 
 `categories` is the full goal tree. A chunk of tasks is scheduled for a week, a
 month or a quarter: `period` names the kind (absent means week) and `iso` holds the
-key (`2027-W02`, `2027-01` or `2027-Q1`). A yearly goal may carry a `measure`
+key (`2027-W02`, `2027-01` or `2027-Q1`). A chunk without sub-tasks is ticked
+itself (`done`) and counts as one item. A yearly goal may carry a `measure`
 (`{ startValue, targetValue, unit, entries: [{ date, value }] }`), in which case its
 progress follows the latest logged value. `activity` is an append-only log of
 `{ date, categoryId }` completion events — per-category streak and 7-day momentum
