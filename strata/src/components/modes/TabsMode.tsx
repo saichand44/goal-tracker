@@ -1,4 +1,4 @@
-// MODE A — Tabs + breadcrumbs (default). Year goals → book/project breakdown →
+// Goals screen — tabs + breadcrumbs. Year goals → book/project breakdown →
 // book detail; plus the Month and Week calendar lenses.
 import { useMemo, useState, type ReactNode } from "react";
 import type { ActivityEvent, Category, Ops, Track, YearGoal } from "../../types/model";
@@ -13,9 +13,17 @@ interface Crumb {
   onClick?: () => void;
 }
 
-export function TabsMode({ cats, ops, catFilter, activity }: { cats: Category[]; ops: Ops; catFilter: string; activity: ActivityEvent[] }) {
-  const [level, setLevel] = useState<Level>("week"); // week = home
-  const [focus, setFocus] = useState<string | null>(null); // a year-goal id OR a track id
+interface TabsModeProps {
+  cats: Category[];
+  ops: Ops;
+  catFilter: string;
+  activity: ActivityEvent[];
+  initialGoalId: string | null; // year goal to open on mount; null opens the Year overview
+}
+
+export function TabsMode({ cats, ops, catFilter, activity, initialGoalId }: TabsModeProps) {
+  const [level, setLevel] = useState<Level>("year");
+  const [focus, setFocus] = useState<string | null>(initialGoalId); // a year-goal id OR a track id
   const [monthSel, setMonthSel] = useState<string>(CURRENT_MONTH);
   const idx = useMemo(() => buildIndex(cats), [cats]);
   const fcats = catFilter === "all" ? cats : cats.filter((c) => c.id === catFilter);
@@ -69,7 +77,7 @@ export function TabsMode({ cats, ops, catFilter, activity }: { cats: Category[];
           </div>
         </div>
       );
-    } else {
+    } else if (fInfo.node.level === "track") {
       const info: TrackInfo = { node: fInfo.node, cat: fInfo.cat, year: fInfo.year! };
       body = <TrackDetail info={info} ops={ops} />;
     }

@@ -6,19 +6,17 @@ import { WEEK_CATALOG, YEAR_ELAPSED, paceOf, type WeekMeta } from "../lib/calend
 // an "expected pace" tick.
 interface ProgressBarProps {
   value: number;
-  hue?: number;
   width?: number;
   showPct?: boolean;
   height?: number;
   marker?: number | null;
 }
-export function ProgressBar({ value, hue, width = 120, showPct = true, height = 5, marker = null }: ProgressBarProps) {
+export function ProgressBar({ value, width = 120, showPct = true, height = 5, marker = null }: ProgressBarProps) {
   const pct = Math.round(value * 100);
-  const accent = hue != null ? `oklch(0.56 0.085 ${hue})` : "var(--accent)";
   return (
     <div className="pbar-wrap" style={{ width: showPct ? "auto" : width }}>
       <div className="pbar-track" style={{ width, height }}>
-        <div className="pbar-fill" style={{ width: `${pct}%`, height, background: pct >= 100 ? "var(--done)" : accent }} />
+        <div className="pbar-fill" style={{ width: `${pct}%`, height, background: pct >= 100 ? "var(--done)" : "var(--lime-strong)" }} />
         {marker != null && marker > 0 && marker < 1 && (
           <span className="pbar-marker" style={{ left: `${Math.round(marker * 100)}%` }} title={`Expected by today: ${Math.round(marker * 100)}%`} />
         )}
@@ -65,7 +63,7 @@ export function RescheduleMenu({ week, hue, onPick }: RescheduleMenuProps) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!open) return;
-    const handler = (e: MouseEvent) => {
+    const handler = (e: globalThis.MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", handler);
@@ -123,13 +121,11 @@ export function StreakBadge({ count, hue }: { count: number; hue?: number }) {
 }
 
 // Animated check control.
-export function Check({ done, onToggle, hue }: { done: boolean; onToggle: () => void; hue?: number }) {
-  const accent = hue != null ? `oklch(0.55 0.085 ${hue})` : "var(--accent)";
+export function Check({ done, onToggle }: { done: boolean; onToggle: () => void }) {
   return (
-    <button className={`check ${done ? "is-done" : ""}`} onClick={onToggle}
-      style={done ? { background: accent, borderColor: accent } : {}} aria-pressed={done}>
+    <button className={`check ${done ? "is-done" : ""}`} onClick={onToggle} aria-pressed={done}>
       <svg width="11" height="11" viewBox="0 0 16 16" fill="none">
-        <path d="M3.5 8.5l3 3 6-7" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </button>
   );
@@ -234,13 +230,5 @@ export function DeleteButton({ onDelete, label, confirm }: DeleteButtonProps) {
         <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     </button>
-  );
-}
-
-export function Disclosure({ open }: { open: boolean }) {
-  return (
-    <svg className={`disc ${open ? "open" : ""}`} width="11" height="11" viewBox="0 0 16 16" fill="none">
-      <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }

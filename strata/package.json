@@ -11,7 +11,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/hanken-grotesk": "^5.0.20",
+    "@fontsource-variable/doto": "^6.0.1",
+    "@fontsource-variable/outfit": "^6.0.1",
     "@fontsource/jetbrains-mono": "^5.0.20",
     "express": "^4.19.2",
     "react": "^18.3.1",

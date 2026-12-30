@@ -27,7 +27,7 @@ export function CatHeader({ cat, activity, ops, sub }: { cat: Category; activity
       <div className="cat-head-r">
         <StreakBadge count={streak} hue={cat.hue} />
         <Momentum data={momentum} hue={cat.hue} />
-        <div className="cat-prog"><ProgressBar value={catProgress(cat)} hue={cat.hue} width={90} /></div>
+        <div className="cat-prog"><ProgressBar value={catProgress(cat)} width={90} /></div>
         <DeleteButton label="category" confirm={confirmMessage(cat.name, cat.goals.length, "yearly goal")} onDelete={() => ops.remove(cat.id)} />
       </div>
     </header>
@@ -39,7 +39,7 @@ export function SubtaskList({ week, cat, ops }: { week: WeekChunk; cat: Category
     <div className="subtasks">
       {week.subtasks.map((s) => (
         <div key={s.id} className={`subtask ${s.done ? "done" : ""}`}>
-          <Check done={s.done} hue={cat.hue} onToggle={() => ops.toggle(s.id)} />
+          <Check done={s.done} onToggle={() => ops.toggle(s.id)} />
           <Editable value={s.title} className="subtask-title" onChange={(v) => ops.edit(s.id, v)} />
           <span className="subtask-spacer" />
           <DeleteButton label={cat.leafNoun} onDelete={() => ops.remove(s.id)} />
@@ -85,7 +85,7 @@ export function ChunkCard({ week, cat, ops, context }: { week: WeekChunk; cat: C
       </div>
       <Editable as="h3" className="week-card-title" value={week.title} onChange={(v) => ops.edit(week.id, v)} />
       {context && <div className="week-card-ctx">{context}</div>}
-      <div className="week-card-prog"><ProgressBar value={weekProgress(week)} hue={cat.hue} width={140} /></div>
+      <div className="week-card-prog"><ProgressBar value={weekProgress(week)} width={140} /></div>
       <SubtaskList week={week} cat={cat} ops={ops} />
     </article>
   );
@@ -117,7 +117,7 @@ export function GoalGroupHeader({ cat, goal, ops }: { cat: Category; goal: YearG
         <span className="group-head-sub">{cat.trackNoun} breakdown</span>
         <PacePill progress={yearProgress(goal)} />
         <Meta node={goal} cat={cat} />
-        <ProgressBar value={yearProgress(goal)} hue={cat.hue} width={120} marker={YEAR_ELAPSED} />
+        <ProgressBar value={yearProgress(goal)} width={120} marker={YEAR_ELAPSED} />
         <DeleteButton label="goal" confirm={confirmMessage(goal.title, (goal.tracks || []).length, cat.trackNoun.toLowerCase())} onDelete={() => ops.remove(goal.id)} />
       </div>
     </div>
@@ -154,7 +154,7 @@ export function GoalCard({ node, cat, ops, onOpen, actionLabel, badge, note, con
       <Editable as="h3" className="goal-card-title" value={node.title} onChange={(v) => ops.edit(node.id, v)} />
       {(note || node.note) && <p className="goal-card-note">{note || node.note}</p>}
       <div className="goal-card-foot">
-        <ProgressBar value={progressOf(node)} hue={cat.hue} width={150} marker={pace ? YEAR_ELAPSED : null} />
+        <ProgressBar value={progressOf(node)} width={150} marker={pace ? YEAR_ELAPSED : null} />
         <span className="goal-card-action">{actionLabel}</span>
       </div>
     </article>
@@ -187,7 +187,7 @@ export function TrackDetail({ info, ops }: { info: TrackInfo; ops: Ops }) {
         <div className="group-head-r">
           <span className="group-head-sub">All weekly chunks</span>
           <Meta node={t} cat={cat} />
-          <ProgressBar value={trackProgress(t)} hue={cat.hue} width={120} />
+          <ProgressBar value={trackProgress(t)} width={120} />
           <DeleteButton label={cat.trackNoun.toLowerCase()} confirm={confirmMessage(t.title, (t.weeks || []).length, "week")} onDelete={() => ops.remove(t.id)} />
         </div>
       </div>
@@ -267,7 +267,7 @@ export function MonthLens({ fcats, ops, onOpenTrack, month, setMonth }: MonthLen
             <div className="book-sec-r">
               <span className="book-sec-count mono">{g.weeks.length} {g.weeks.length === 1 ? "week" : "weeks"} in {CURRENT_MONTH}</span>
               <Meta node={g.track} cat={g.cat} />
-              <ProgressBar value={trackProgress(g.track)} hue={g.cat.hue} width={110} />
+              <ProgressBar value={trackProgress(g.track)} width={110} />
             </div>
           </header>
           <div className="week-cols">
