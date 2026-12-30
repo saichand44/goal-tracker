@@ -5,8 +5,9 @@ yearly goal → track (book/project) → weekly chunk → sub-task — where onl
 sub-tasks are checkable and every progress value and count above them is derived.
 Tracks are decoupled from the calendar: a chunk carries an ISO-week schedule, and
 the Week and Month views are projections over those schedules, so interleaving or
-revisiting a track never breaks its rollup. Three navigations (tabs, outline tree,
-Miller columns) render one state tree.
+revisiting a track never breaks its rollup. Two screens render one state tree: a
+home page (next task per goal, yearly goals, daily habit grid) and a Goals screen
+(Year / Month / Week tabs with breadcrumbs).
 
 State is a single JSON document persisted server-side. No database, no accounts,
 no traffic beyond the local origin.
@@ -34,12 +35,14 @@ Serves `http://localhost:8000`. Rebuild after source changes; `down` to stop.
 One document at `data/goals.json`, bind-mounted to the host:
 
 ```jsonc
-{ "year", "categories": [...], "activity": [...] }
+{ "year", "categories": [...], "activity": [...], "habits": [...], "habitCompletions": {...} }
 ```
 
 `categories` is the full goal tree. `activity` is an append-only log of
 `{ date, categoryId }` completion events — per-category streak and 7-day momentum
-are computed from it, never stored. The file is seeded on first read if absent and
+are computed from it, never stored. `habits` is a list of `{ id, title }`;
+`habitCompletions` maps a `YYYY-MM-DD` date to the ids of the habits completed that
+day, and the daily score is computed from it. The file is seeded on first read if absent and
 persists across container teardown and image rebuilds via the bind mount.
 
 ## API
@@ -67,8 +70,8 @@ npm run build      # → dist/, served by `npm start`
 ## Layout
 
 ```
-src/lib         rollups, calendar/ISO-week math, activity, fetch client, tree ops
-src/components  UI primitives, the three view modes, tweaks panel
+src/lib         rollups, calendar/ISO-week math, activity, habits, next task, fetch client, tree ops
+src/components  UI primitives, the home screen, the Goals screen, tweaks panel
 server          Express app, file store, seed dataset
 docker          Dockerfile, compose, build ignore
 ```
