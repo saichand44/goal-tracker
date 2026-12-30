@@ -4,7 +4,7 @@
 // localStorage).
 import { useEffect, useRef, useState } from "react";
 import type { ActivityEvent, Category, Habit, HabitCompletions, Ops, Screen, YearGoal } from "./types/model";
-import { bumpUidCounter, clone, findSubtask, removeById, uid, walk } from "./lib/tree";
+import { buildIndex, bumpUidCounter, clone, findSubtask, removeById, uid, walk } from "./lib/tree";
 import { todayISO } from "./lib/activity";
 import { CURRENT_MONTH, CURRENT_YEAR, TODAY } from "./lib/calendar";
 import { chunkSchedule, periodOfKey } from "./lib/periods";
@@ -111,27 +111,41 @@ export function App() {
   const updateGoal = (goalId: string, update: (goal: YearGoal) => void) =>
     setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === goalId && "tracks" in node) update(node); }); return n; });
 
+  // Keeps the activity log in step with a tick: a completion adds today's
+  // event for the category, un-checking drops one matching same-day event.
+  const recordCompletionChange = (categoryId: string, wasDone: boolean) => {
+    const today = todayISO();
+    if (!wasDone) {
+      setActivity((a) => [...a, { date: today, categoryId }]);
+      return;
+    }
+    setActivity((a) => {
+      for (let i = a.length - 1; i >= 0; i--) {
+        if (a[i].categoryId === categoryId && a[i].date === today) return [...a.slice(0, i), ...a.slice(i + 1)];
+      }
+      return a;
+    });
+  };
+
   const ops: Ops = {
     toggle: (sid) => {
       const found = findSubtask(catsRef.current, sid);
       setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === sid && "done" in node) node.done = !node.done; }); return n; });
-      if (!found) return;
-      const today = todayISO();
-      if (!found.done) {
-        // becoming done — record a completion for this category
-        setActivity((a) => [...a, { date: today, categoryId: found.cat.id }]);
-      } else {
-        // un-checking a same-day completion — drop one matching event
-        setActivity((a) => {
-          for (let i = a.length - 1; i >= 0; i--) {
-            if (a[i].categoryId === found.cat.id && a[i].date === today) return [...a.slice(0, i), ...a.slice(i + 1)];
-          }
-          return a;
-        });
-      }
+      if (found) recordCompletionChange(found.cat.id, found.done);
+    },
+    toggleChunkDone: (chunkId) => {
+      const found = buildIndex(catsRef.current)[chunkId];
+      if (!found || found.node.level !== "week") return;
+      setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === chunkId && "iso" in node) node.done = !node.done; }); return n; });
+      recordCompletionChange(found.cat.id, Boolean(found.node.done));
     },
     edit: (id, title) => setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === id && "title" in node) node.title = title; }); return n; }),
-    addSubtask: (wid, title) => setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === wid && "subtasks" in node) node.subtasks.push({ id: uid("t"), title, done: false }); }); return n; }),
+    addSubtask: (wid, title) => {
+      // a chunk ticked as a whole stops being done once it gets a sub-task
+      const found = buildIndex(catsRef.current)[wid];
+      if (found && found.node.level === "week" && found.node.done) recordCompletionChange(found.cat.id, true);
+      setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === wid && "subtasks" in node) { delete node.done; node.subtasks.push({ id: uid("t"), title, done: false }); } }); return n; });
+    },
     quickAddTask: (goalId, trackId, title, periodKind) => setCats((c) => withQuickTask(c, goalId, trackId, title, periodKind)),
     addChunk: (trackId, title, periodKey) => setCats((c) => { const period = periodOfKey(periodKey); if (!period) return c; const n = clone(c); walk(n, (node) => { if (node.id === trackId && "weeks" in node) node.weeks.push({ id: uid("w"), title, level: "week", ...chunkSchedule(period), subtasks: [] }); }); return n; }),
     addTrack: (yid, title) => setCats((c) => { const n = clone(c); walk(n, (node) => { if (node.id === yid && "tracks" in node) node.tracks.push({ id: uid("k"), level: "track", title, span: CURRENT_MONTH.slice(0, 3), note: "", weeks: [] }); }); return n; }),

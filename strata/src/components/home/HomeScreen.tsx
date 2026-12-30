@@ -29,7 +29,7 @@ export function HomeScreen({ categories, habits, habitCompletions, ops, onOpenGo
           <section>
             <HabitGrid habits={habits} habitCompletions={habitCompletions} ops={ops} />
           </section>
-          <NextUpCard categories={categories} nextTasks={nextTasks} onToggleSubtask={ops.toggle} onOpenGoals={onOpenGoals} />
+          <NextUpCard categories={categories} nextTasks={nextTasks} onToggleSubtask={ops.toggle} onToggleChunkDone={ops.toggleChunkDone} onOpenGoals={onOpenGoals} />
         </div>
       </div>
     </div>

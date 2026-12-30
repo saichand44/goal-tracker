@@ -13,6 +13,7 @@ export function withQuickTask(categories: Category[], goalId: string, trackId: s
   const goal = nextCategories.flatMap((category) => category.goals).find((candidate) => candidate.id === goalId);
   if (!goal) return categories;
   const chunk = chunkScheduledFor(trackForQuickTask(goal, trackId), CURRENT_PERIOD[periodKind]);
+  delete chunk.done;
   chunk.subtasks.push({ id: uid("t"), title, done: false });
   return nextCategories;
 }

@@ -48,5 +48,6 @@ export function GoalList({ categories, nextTasks, ops, onOpenGoal, onOpenGoals }
 
 function goalDetail(goal: YearGoal, nextTask: NextTask | undefined): string {
   if (goal.measure) return `${latestMeasureValue(goal.measure)} → ${goal.measure.targetValue} ${goal.measure.unit}`;
-  return nextTask ? `next: ${nextTask.subtask.title}` : "no open tasks";
+  if (!nextTask) return "no open tasks";
+  return nextTask.subtask ? `next: ${nextTask.subtask.title}` : `next: ${nextTask.chunk.title} · ${nextTask.chunk.range}`;
 }

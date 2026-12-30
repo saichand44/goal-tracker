@@ -2,6 +2,7 @@
 // parent track / year goal / category. The Quarter, Month and Week views are
 // pure views computed over these; nothing about a track is pinned to the calendar.
 import type { Category, Chunk, PeriodKind, TrackGroup } from "../types/model";
+import { chunkDoneFlags } from "./progress";
 import { CURRENT_PERIOD, homeMonthOf, periodKindOf, periodOf, periodsOverlap, type Period } from "./periods";
 
 // Chunks scheduled for exactly this period.
@@ -58,9 +59,9 @@ export function monthSummary(cats: Category[], month: Period): MonthSummary {
   let done = 0;
   let total = 0;
   chunks.forEach((c) =>
-    (c.week.subtasks || []).forEach((s) => {
+    chunkDoneFlags(c.week).forEach((isDone) => {
       total++;
-      if (s.done) done++;
+      if (isDone) done++;
     })
   );
   return { tracks: tracks.size, done, total };

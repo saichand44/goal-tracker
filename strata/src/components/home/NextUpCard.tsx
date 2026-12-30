@@ -1,9 +1,9 @@
-// "Next up" card: the next unfinished sub-task of each yearly goal, tickable
-// in place. A ticked task lingers briefly (struck through, un-tickable) before
-// the goal's following task takes its row.
+// "Next up" card: the next unfinished item of each yearly goal (a sub-task, or
+// a chunk that has none), tickable in place. A ticked item lingers briefly
+// (struck through, un-tickable) before the goal's following item takes its row.
 import { useEffect, useRef, useState } from "react";
 import type { Category } from "../../types/model";
-import type { NextTask } from "../../lib/nextTask";
+import { nextTaskTitle, type NextTask } from "../../lib/nextTask";
 import { TickIcon } from "./TickIcon";
 
 const LINGER_MS = 1600;
@@ -12,10 +12,11 @@ interface NextUpCardProps {
   categories: Category[];
   nextTasks: NextTask[];
   onToggleSubtask: (subtaskId: string) => void;
+  onToggleChunkDone: (chunkId: string) => void;
   onOpenGoals: () => void;
 }
 
-export function NextUpCard({ categories, nextTasks, onToggleSubtask, onOpenGoals }: NextUpCardProps) {
+export function NextUpCard({ categories, nextTasks, onToggleSubtask, onToggleChunkDone, onOpenGoals }: NextUpCardProps) {
   const [lingeringByGoalId, setLingeringByGoalId] = useState<Record<string, NextTask>>({});
   const lingerTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   useEffect(() => () => Object.values(lingerTimers.current).forEach(clearTimeout), []);
@@ -25,13 +26,14 @@ export function NextUpCard({ categories, nextTasks, onToggleSubtask, onOpenGoals
     delete lingerTimers.current[goalId];
     setLingeringByGoalId(({ [goalId]: _finished, ...others }) => others);
   };
+  const toggleDone = (task: NextTask) => (task.subtask ? onToggleSubtask(task.subtask.id) : onToggleChunkDone(task.chunk.id));
   const complete = (task: NextTask) => {
-    onToggleSubtask(task.subtask.id);
+    toggleDone(task);
     setLingeringByGoalId((lingering) => ({ ...lingering, [task.goal.id]: task }));
     lingerTimers.current[task.goal.id] = setTimeout(() => stopLingering(task.goal.id), LINGER_MS);
   };
   const undoComplete = (task: NextTask) => {
-    onToggleSubtask(task.subtask.id);
+    toggleDone(task);
     stopLingering(task.goal.id);
   };
 
@@ -61,7 +63,7 @@ export function NextUpCard({ categories, nextTasks, onToggleSubtask, onOpenGoals
                 <TickIcon />
               </button>
               <div>
-                <b>{task.subtask.title}</b>
+                <b>{nextTaskTitle(task)}</b>
                 <small>{task.goal.title} · {task.chunk.range}</small>
               </div>
             </div>

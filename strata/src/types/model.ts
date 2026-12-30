@@ -18,6 +18,7 @@ export interface WeekChunk {
   level: "week";
   title: string;
   period?: PeriodKind; // absent means "week"
+  done?: boolean; // ticked directly; only counts while the chunk has no sub-tasks
   iso: string; // scheduling key: "2026-W25" | "2026-06" | "2026-Q2"
   month: string; // month name of a week or month chunk, e.g. "June"; "" for a quarter
   range: string; // display label: "Jun 15–21" | "June 2026" | "Q2 2026"
@@ -121,6 +122,7 @@ export interface TrackGroup {
 // The mutation set held by the root App and threaded through every screen.
 export interface Ops {
   toggle(subtaskId: string): void;
+  toggleChunkDone(chunkId: string): void;
   edit(id: string, title: string): void;
   addSubtask(weekId: string, title: string): void;
   quickAddTask(goalId: string, trackId: string | null, title: string, periodKind: PeriodKind): void;

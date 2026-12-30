@@ -40,6 +40,12 @@ export function CatHeader({ cat, activity, ops, sub }: { cat: Category; activity
 export function SubtaskList({ week, cat, ops }: { week: WeekChunk; cat: Category; ops: Ops }) {
   return (
     <div className="subtasks">
+      {week.subtasks.length === 0 && (
+        <div className={`subtask ${week.done ? "done" : ""}`}>
+          <Check done={Boolean(week.done)} onToggle={() => ops.toggleChunkDone(week.id)} />
+          <span className="subtask-title">Mark this chunk done</span>
+        </div>
+      )}
       {week.subtasks.map((s) => (
         <div key={s.id} className={`subtask ${s.done ? "done" : ""}`}>
           <Check done={s.done} onToggle={() => ops.toggle(s.id)} />
