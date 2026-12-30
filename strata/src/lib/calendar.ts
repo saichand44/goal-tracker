@@ -50,6 +50,33 @@ export const CURRENT_WEEK = isoWeekId(NOW);
 export const CURRENT_MONTH = MONTHS_FULL[NOW.getMonth()];
 export const TODAY = `${WEEKDAYS_ABBR[NOW.getDay()]} ${MONTHS_ABBR[NOW.getMonth()]} ${NOW.getDate()}`;
 
+export interface WeekDay {
+  isoDate: string; // local "YYYY-MM-DD", the key used in habitCompletions
+  weekdayLabel: string; // "Mon"
+  dayOfMonth: number;
+  isToday: boolean;
+}
+
+const isoDateOf = (d: Date): string => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+// Monday through Sunday of the week containing today.
+function buildCurrentWeekDays(): WeekDay[] {
+  const monday = mondayOf(NOW);
+  const todayIsoDate = isoDateOf(NOW);
+  return Array.from({ length: 7 }, (_, offset) => {
+    const day = addDays(monday, offset);
+    const isoDate = isoDateOf(day);
+    return {
+      isoDate,
+      weekdayLabel: WEEKDAYS_ABBR[day.getDay()],
+      dayOfMonth: day.getDate(),
+      isToday: isoDate === todayIsoDate,
+    };
+  });
+}
+
+export const CURRENT_WEEK_DAYS: WeekDay[] = buildCurrentWeekDays();
+
 // Fraction of the year elapsed — drives the pace / "on track" signal.
 export const YEAR_ELAPSED = dayOfYear(NOW) / daysInYear(NOW.getFullYear());
 

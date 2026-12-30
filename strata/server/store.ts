@@ -32,6 +32,8 @@ export async function readStore(): Promise<Store> {
     const raw = await fs.readFile(GOALS_PATH, "utf8");
     const store = JSON.parse(raw) as Store;
     if (!Array.isArray(store.activity)) store.activity = []; // tolerate pre-activity files
+    if (!Array.isArray(store.habits)) store.habits = []; // tolerate pre-habit files
+    if (!isPlainObject(store.habitCompletions)) store.habitCompletions = {};
     return store;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
@@ -42,6 +44,10 @@ export async function readStore(): Promise<Store> {
     }
     throw error;
   }
+}
+
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export async function resetStore(): Promise<Store> {

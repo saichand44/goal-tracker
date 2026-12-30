@@ -53,6 +53,16 @@ export interface ActivityEvent {
   categoryId: string;
 }
 
+// A daily habit. Which days it was done lives in Store.habitCompletions.
+export interface Habit {
+  id: string;
+  title: string;
+}
+
+// Local "YYYY-MM-DD" -> ids of the habits completed that day. A day with no
+// completed habit has no key.
+export type HabitCompletions = Record<string, string[]>;
+
 // Any node the mutation walker may visit.
 export type AnyNode = YearGoal | Track | WeekChunk | Subtask;
 // Any node carrying a `level` discriminant (everything except a Subtask).
@@ -62,10 +72,12 @@ export interface Store {
   year: number;
   categories: Category[];
   activity: ActivityEvent[];
+  habits: Habit[];
+  habitCompletions: HabitCompletions;
 }
 
 export type CatFilter = string; // "all" | a category id
-export type ViewMode = "tabs" | "tree" | "columns";
+export type Screen = "home" | "goals";
 
 // A week-chunk tagged with its ancestors (produced by the calendar lenses).
 export interface Chunk {
@@ -83,7 +95,7 @@ export interface TrackGroup {
   weeks: WeekChunk[];
 }
 
-// The mutation set held by the root App and threaded through every mode.
+// The mutation set held by the root App and threaded through every screen.
 export interface Ops {
   toggle(subtaskId: string): void;
   edit(id: string, title: string): void;
@@ -95,5 +107,10 @@ export interface Ops {
   renameCategory(categoryId: string, name: string): void;
   rescheduleWeek(weekId: string, iso: string): void;
   remove(id: string): void;
+  addHabit(title: string): void;
+  renameHabit(habitId: string, title: string): void;
+  removeHabit(habitId: string): void;
+  toggleHabitCompletion(habitId: string, isoDate: string): void;
+  completeAllHabitsOn(isoDate: string): void;
   resetAll(): void;
 }

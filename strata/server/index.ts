@@ -2,8 +2,8 @@
 // production (NODE_ENV=production) the same process also serves the built dist/.
 import express from "express";
 import path from "node:path";
-import type { Store } from "../src/types/model";
-import { readStore, resetStore, writeStore } from "./store";
+import type { HabitCompletions, Store } from "../src/types/model";
+import { isPlainObject, readStore, resetStore, writeStore } from "./store";
 
 const app = express();
 app.use(express.json({ limit: "8mb" }));
@@ -27,6 +27,8 @@ app.put("/api/goals", async (req, res) => {
       year: body.year ?? 2026,
       categories: body.categories,
       activity: Array.isArray(body.activity) ? body.activity : [],
+      habits: Array.isArray(body.habits) ? body.habits : [],
+      habitCompletions: isPlainObject(body.habitCompletions) ? (body.habitCompletions as HabitCompletions) : {},
     });
     res.json({ ok: true });
   } catch {

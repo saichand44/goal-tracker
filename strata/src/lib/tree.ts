@@ -1,7 +1,6 @@
 // Tree mutation helpers + the shared id index. All mutations clone the whole
 // cats array, walk it to find the node by id, mutate, and return the new array.
-import type { AnyNode, Category, Track, WeekChunk, YearGoal } from "../types/model";
-import { CURRENT_MONTH, CURRENT_WEEK } from "./calendar";
+import type { AnyNode, Category, Habit, Track, WeekChunk, YearGoal } from "../types/model";
 
 export const clone = <T>(value: T): T => structuredClone(value);
 
@@ -26,12 +25,14 @@ export function walk(cats: Category[], visit: (node: AnyNode) => void): void {
 let uidCounter = 0;
 export const uid = (prefix: string): string => `${prefix}-${++uidCounter}`;
 
-export function bumpUidCounter(cats: Category[]): void {
+export function bumpUidCounter(cats: Category[], habits: Habit[]): void {
   let max = 0;
-  walk(cats, (node) => {
-    const match = /-(\d+)$/.exec(node.id || "");
+  const raiseMaxTo = (id: string): void => {
+    const match = /-(\d+)$/.exec(id || "");
     if (match) max = Math.max(max, Number(match[1]));
-  });
+  };
+  walk(cats, (node) => raiseMaxTo(node.id));
+  habits.forEach((habit) => raiseMaxTo(habit.id));
   uidCounter = Math.max(uidCounter, max);
 }
 
@@ -81,7 +82,7 @@ export interface IndexEntry {
   track?: Track;
 }
 
-// Flat id → { node, ancestors } map for the Tabs/Columns drill-down.
+// Flat id → { node, ancestors } map for the Goals screen drill-down.
 export function buildIndex(cats: Category[]): Record<string, IndexEntry> {
   const byId: Record<string, IndexEntry> = {};
   cats.forEach((cat) =>
@@ -96,22 +97,4 @@ export function buildIndex(cats: Category[]): Record<string, IndexEntry> {
     })
   );
   return byId;
-}
-
-// Which nodes start expanded in Tree mode: all year goals + tracks/weeks that
-// are live in the current month/week.
-export function computeDefaultExpanded(cats: Category[]): string[] {
-  const ids: string[] = [];
-  cats.forEach((cat) =>
-    cat.goals.forEach((year) => {
-      ids.push(year.id);
-      (year.tracks || []).forEach((track) => {
-        if ((track.weeks || []).some((w) => w.month === CURRENT_MONTH)) ids.push(track.id);
-        (track.weeks || []).forEach((week) => {
-          if (week.iso === CURRENT_WEEK) ids.push(week.id);
-        });
-      });
-    })
-  );
-  return ids;
 }

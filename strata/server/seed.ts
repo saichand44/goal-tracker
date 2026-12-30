@@ -12,6 +12,8 @@ function build(): Store {
   return {
     year: 2026,
     activity: [],
+    habits: [],
+    habitCompletions: {},
     categories: [
       {
         id: "reading",
