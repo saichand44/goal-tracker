@@ -38,7 +38,11 @@ One document at `data/goals.json`, bind-mounted to the host:
 { "year", "categories": [...], "activity": [...], "habits": [...], "habitCompletions": {...} }
 ```
 
-`categories` is the full goal tree. `activity` is an append-only log of
+`categories` is the full goal tree. A chunk of tasks is scheduled for a week, a
+month or a quarter: `period` names the kind (absent means week) and `iso` holds the
+key (`2027-W02`, `2027-01` or `2027-Q1`). A yearly goal may carry a `measure`
+(`{ startValue, targetValue, unit, entries: [{ date, value }] }`), in which case its
+progress follows the latest logged value. `activity` is an append-only log of
 `{ date, categoryId }` completion events — per-category streak and 7-day momentum
 are computed from it, never stored. `habits` is a list of `{ id, title }`;
 `habitCompletions` maps a `YYYY-MM-DD` date to the ids of the habits completed that
